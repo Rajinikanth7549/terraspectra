@@ -4,6 +4,8 @@ numpy
 scipy
 scikit-learn
 rasterio
-joblib
-pydantic
+pillow
+matplotlib
+pytest
+httpx
 torch
