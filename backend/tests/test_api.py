@@ -62,3 +62,13 @@ def test_spray_prescription_endpoint():
     assert payload["type"] == "FeatureCollection"
     assert payload["metadata"]["actionable_zones"] == len(payload["features"])
     assert all(f["properties"]["confidence"] >= 0.75 for f in payload["features"])
+
+
+def test_weekly_progression_endpoint():
+    response = client.get("/api/progression")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total_acres"] > 990.0
+    assert len(payload["weeks"]) == 4
+    assert payload["weeks"][-1]["early_blight_acres"] > payload["weeks"][0]["early_blight_acres"]
+    assert payload["blight_expansion_factor"] > 1.0

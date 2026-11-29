@@ -124,3 +124,10 @@ def get_spray_prescription(
             "Content-Disposition": f'attachment; filename="terraspectra_week{week}_prescription.geojson"'
         },
     )
+
+from app.analytics import compute_weekly_progression
+
+
+@app.get("/api/progression")
+def get_weekly_progression():
+    return compute_weekly_progression()
