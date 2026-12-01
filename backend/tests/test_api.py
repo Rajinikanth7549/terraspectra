@@ -72,3 +72,27 @@ def test_weekly_progression_endpoint():
     assert len(payload["weeks"]) == 4
     assert payload["weeks"][-1]["early_blight_acres"] > payload["weeks"][0]["early_blight_acres"]
     assert payload["blight_expansion_factor"] > 1.0
+
+
+def test_spatial_zone_clustering_and_cache():
+    rx = client.get("/api/prescription/3?min_confidence=0.75").json()
+    opt = rx["metadata"]["spatial_optimization"]
+    assert opt["raw_stressed_pixels"] > opt["clustered_zones"]
+    assert opt["polygon_reduction_pct"] > 50.0
+    assert all(f["properties"]["pixel_count"] >= 1 for f in rx["features"])
+
+    perf = client.get("/api/performance").json()
+    assert perf["hits"] >= 1
+    assert perf["cached_entries"] >= 1
+
+
+def test_spatial_zone_clustering_and_cache():
+    rx = client.get("/api/prescription/3?min_confidence=0.75").json()
+    opt = rx["metadata"]["spatial_optimization"]
+    assert opt["raw_stressed_pixels"] > opt["clustered_zones"]
+    assert opt["polygon_reduction_pct"] > 50.0
+    assert all(f["properties"]["pixel_count"] >= 1 for f in rx["features"])
+
+    perf = client.get("/api/performance").json()
+    assert perf["hits"] >= 1
+    assert perf["cached_entries"] >= 1

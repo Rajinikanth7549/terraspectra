@@ -131,3 +131,34 @@ from app.analytics import compute_weekly_progression
 @app.get("/api/progression")
 def get_weekly_progression():
     return compute_weekly_progression()
+
+from app.spatial_optimizer import InferenceCache
+
+inference_cache = InferenceCache(maxsize=32)
+_raw_predict_week = engine.predict_week
+
+
+def _cached_predict_week(
+    week: int,
+    center_lat: float | None = None,
+    center_lon: float | None = None,
+) -> dict:
+    key = (
+        week,
+        round(center_lat, 5) if center_lat is not None else None,
+        round(center_lon, 5) if center_lon is not None else None,
+    )
+    cached = inference_cache.get(key)
+    if cached is not None:
+        return cached
+    result = _raw_predict_week(week=week, center_lat=center_lat, center_lon=center_lon)
+    inference_cache.put(key, result)
+    return result
+
+
+engine.predict_week = _cached_predict_week
+
+
+@app.get("/api/performance")
+def get_inference_performance():
+    return inference_cache.stats()

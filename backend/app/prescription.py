@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
+﻿from datetime import datetime, timezone
 from typing import Optional
+from app.spatial_optimizer import cluster_stress_zones
 
 DOSAGE_PER_ACRE_LITERS = {
     1: ("Targeted Fungicide (Azoxystrobin)", "HIGH", 1.2),
@@ -14,29 +15,12 @@ def build_spray_prescription(
     lat: Optional[float] = None,
     lon: Optional[float] = None,
 ) -> dict:
-    """Filters high-confidence stress polygons into a sprayer-ready GeoJSON prescription."""
-    actionable_features = []
-    for feat in prediction["geojson"]["features"]:
-        props = feat["properties"]
-        cls_id = props["class_id"]
-        conf = props["confidence"]
-        if cls_id == 0 or conf < min_confidence:
-            continue
-
-        treatment, priority, rate_per_acre = DOSAGE_PER_ACRE_LITERS[cls_id]
-        est_volume = round(0.0609 * rate_per_acre, 3)
-
-        actionable_features.append({
-            "type": "Feature",
-            "geometry": feat["geometry"],
-            "properties": {
-                **props,
-                "priority": priority,
-                "treatment_agent": treatment,
-                "area_acres": 0.0609,
-                "recommended_volume_liters": est_volume,
-            },
-        })
+    """Clusters high-confidence stress pixels into sprayer-ready GeoJSON management zones."""
+    actionable_features, clustering_stats = cluster_stress_zones(
+        features=prediction["geojson"]["features"],
+        min_confidence=min_confidence,
+        dosage_table=DOSAGE_PER_ACRE_LITERS,
+    )
 
     return {
         "type": "FeatureCollection",
@@ -46,6 +30,7 @@ def build_spray_prescription(
             "min_confidence_threshold": min_confidence,
             "actionable_zones": len(actionable_features),
             "chemical_reduction_pct": prediction["chemical_reduction_pct"],
+            "spatial_optimization": clustering_stats,
             "coordinates": {"lat": lat, "lon": lon},
         },
         "features": actionable_features,
