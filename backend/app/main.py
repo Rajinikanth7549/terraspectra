@@ -162,3 +162,21 @@ engine.predict_week = _cached_predict_week
 @app.get("/api/performance")
 def get_inference_performance():
     return inference_cache.stats()
+
+from app.spectral_xai import compute_pixel_attribution
+
+
+@app.get("/api/explain/{row}/{col}")
+def explain_pixel_prediction(
+    row: int,
+    col: int,
+    week: int = 3,
+    top_k: int = 5,
+):
+    if week < 1 or week > 4:
+        raise HTTPException(status_code=400, detail="Week must be between 1 and 4.")
+    if row < 0 or row >= 128 or col < 0 or col >= 128:
+        raise HTTPException(status_code=400, detail="Row and col must be within 0..127.")
+    if top_k < 1 or top_k > 20:
+        raise HTTPException(status_code=400, detail="top_k must be between 1 and 20.")
+    return compute_pixel_attribution(engine, week=week, row=row, col=col, top_k=top_k)
