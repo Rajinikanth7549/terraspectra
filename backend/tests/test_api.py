@@ -96,3 +96,22 @@ def test_spatial_zone_clustering_and_cache():
     perf = client.get("/api/performance").json()
     assert perf["hits"] >= 1
     assert perf["cached_entries"] >= 1
+
+
+def test_batch_predict_temporal_trajectory_and_telemetry():
+    resp = client.post("/api/batch-predict", json={"weeks": [1, 2, 3, 4]})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["weekly_summaries"]) == 4
+    transitions = data["temporal_transitions"]
+    assert transitions["newly_infected_blight_pixels"] > 0
+    assert transitions["net_blight_acreage_delta"] > 0.0
+    assert len(transitions["priority_scouting_hotspots"]) <= 5
+    assert data["telemetry"]["throughput_pixels_per_sec"] > 0.0
+
+    telem = client.get("/api/telemetry").json()
+    assert telem["total_runs"] >= 1
+    assert telem["peak_throughput_pixels_per_sec"] > 0.0
+
+    bad = client.post("/api/batch-predict", json={"weeks": [1, 5]})
+    assert bad.status_code == 400

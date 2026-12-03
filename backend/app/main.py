@@ -180,3 +180,29 @@ def explain_pixel_prediction(
     if top_k < 1 or top_k > 20:
         raise HTTPException(status_code=400, detail="top_k must be between 1 and 20.")
     return compute_pixel_attribution(engine, week=week, row=row, col=col, top_k=top_k)
+
+from pydantic import BaseModel
+from app.batch_profiler import batch_profiler, run_vectorized_batch_analysis
+
+
+class BatchPredictRequest(BaseModel):
+    weeks: list[int] = [1, 2, 3, 4]
+    lat: float | None = None
+    lon: float | None = None
+
+
+@app.post("/api/batch-predict")
+def batch_predict_trajectory(payload: BatchPredictRequest):
+    if not payload.weeks or any(w < 1 or w > 4 for w in payload.weeks):
+        raise HTTPException(status_code=400, detail="Weeks must be a non-empty list with values in 1..4.")
+    return run_vectorized_batch_analysis(
+        engine=engine,
+        weeks=payload.weeks,
+        center_lat=payload.lat,
+        center_lon=payload.lon,
+    )
+
+
+@app.get("/api/telemetry")
+def get_batch_telemetry():
+    return batch_profiler.summary()
