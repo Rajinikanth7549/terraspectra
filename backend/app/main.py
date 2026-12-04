@@ -206,3 +206,12 @@ def batch_predict_trajectory(payload: BatchPredictRequest):
 @app.get("/api/telemetry")
 def get_batch_telemetry():
     return batch_profiler.summary()
+
+from app.spectral_indices import compute_spectral_indices
+
+
+@app.get("/api/indices/{week}")
+def get_spectral_indices(week: int):
+    if week < 1 or week > 4:
+        raise HTTPException(status_code=400, detail="Week must be between 1 and 4.")
+    return compute_spectral_indices(week=week)

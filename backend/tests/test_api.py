@@ -115,3 +115,19 @@ def test_batch_predict_temporal_trajectory_and_telemetry():
 
     bad = client.post("/api/batch-predict", json={"weeks": [1, 5]})
     assert bad.status_code == 400
+
+
+def test_spectral_indices_and_fast_prescreening():
+    resp = client.get("/api/indices/3")
+    assert resp.status_code == 200
+    data = resp.json()
+    for key in ("NDVI", "NDRE", "NDWI", "GNDVI"):
+        assert -1.0 <= data["indices"][key]["mean"] <= 1.0
+    screen = data["fast_prescreening"]
+    assert screen["total_pixels"] == 16384
+    assert screen["flagged_candidate_pixels"] + screen["fast_path_healthy_pixels"] == 16384
+    assert screen["deep_inference_skip_potential_pct"] > 0.0
+    assert screen["stress_capture_recall_pct"] >= 80.0
+
+    bad = client.get("/api/indices/0")
+    assert bad.status_code == 400
