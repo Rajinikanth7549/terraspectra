@@ -131,3 +131,17 @@ def test_spectral_indices_and_fast_prescreening():
 
     bad = client.get("/api/indices/0")
     assert bad.status_code == 400
+
+
+def test_sparse_stress_map_and_cascade_efficiency():
+    resp = client.get("/api/sparse-map/3?min_confidence=0.60")
+    assert resp.status_code == 200
+    data = resp.json()
+    pe = data["payload_efficiency"]
+    assert pe["raw_features"] == 16384
+    assert 0 < pe["sparse_features"] < 16384
+    assert pe["payload_reduction_pct"] > 70.0
+    assert data["cascade_efficiency"]["estimated_cascade_speedup_x"] > 1.0
+
+    bad = client.get("/api/sparse-map/9")
+    assert bad.status_code == 400

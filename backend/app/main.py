@@ -215,3 +215,25 @@ def get_spectral_indices(week: int):
     if week < 1 or week > 4:
         raise HTTPException(status_code=400, detail="Week must be between 1 and 4.")
     return compute_spectral_indices(week=week)
+
+from app.cascade_optimizer import build_sparse_stress_map
+
+
+@app.get("/api/sparse-map/{week}")
+def get_sparse_stress_map(
+    week: int,
+    min_confidence: float = 0.60,
+    lat: float | None = None,
+    lon: float | None = None,
+):
+    if week < 1 or week > 4:
+        raise HTTPException(status_code=400, detail="Week must be between 1 and 4.")
+    if min_confidence < 0.0 or min_confidence > 1.0:
+        raise HTTPException(status_code=400, detail="min_confidence must be between 0.0 and 1.0.")
+    return build_sparse_stress_map(
+        engine=engine,
+        week=week,
+        min_confidence=min_confidence,
+        center_lat=lat,
+        center_lon=lon,
+    )
